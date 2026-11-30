@@ -14,11 +14,11 @@ import (
 	"github.com/singlestore-labs/scim/util"
 )
 
-func GetResourceHelper[T Resource](
+func GetResourceHelper[T Resource, SCIMID any, ResourceID any](
 	r *http.Request,
-	scimID string,
-	resourceID string,
-	getResourceData func(ctx context.Context, scimID string, resourceID string) (T, error),
+	scimID SCIMID,
+	resourceID ResourceID,
+	getResourceData func(ctx context.Context, scimID SCIMID, resourceID ResourceID) (T, error),
 ) (nvelope.Response, error) {
 	data, err := getResourceData(r.Context(), scimID, resourceID)
 	if err != nil {
@@ -34,12 +34,12 @@ func GetResourceHelper[T Resource](
 	return result, err
 }
 
-func GetListResourceHelper[T Resource](
+func GetListResourceHelper[T Resource, SCIMID any](
 	r *http.Request,
 	trace util.Trace,
 	defaultPageSize int,
-	scimID string,
-	getAllResourceData func(ctx context.Context, scimID string) ([]T, error),
+	scimID SCIMID,
+	getAllResourceData func(ctx context.Context, scimID SCIMID) ([]T, error),
 ) (nvelope.Response, error) {
 	startIndex := 1 // default startIndex is 1
 	inputStartIndex := r.URL.Query().Get("startIndex")
@@ -130,12 +130,12 @@ func getCurrentPageResources[T Resource](inputResource []T, startIndex, count in
 	return inputResource[resultStart:resultEnd], nil
 }
 
-func PatchResourceHelper[T Resource](
+func PatchResourceHelper[T Resource, SCIMID any, ResourceID any](
 	r *http.Request,
-	scimID string,
-	resourceID string,
-	getResourceFromDB func(ctx context.Context, scimID string, resourceID string) (T, error),
-	updateResourceToDB func(ctx context.Context, scimID string, resourceID string, _ T) (T, error),
+	scimID SCIMID,
+	resourceID ResourceID,
+	getResourceFromDB func(ctx context.Context, scimID SCIMID, resourceID ResourceID) (T, error),
+	updateResourceToDB func(ctx context.Context, scimID SCIMID, resourceID ResourceID, _ T) (T, error),
 ) (nvelope.Response, error) {
 	// unmarshal patch operations
 	b, err := io.ReadAll(r.Body)
@@ -149,7 +149,7 @@ func PatchResourceHelper[T Resource](
 	// get user
 	resource, err := getResourceFromDB(r.Context(), scimID, resourceID)
 	if err != nil {
-		return nil, scimerror.NewSCIMErr(http.StatusNotFound, errors.Wrapf(err, "invalid input resource id, %s", resourceID))
+		return nil, scimerror.NewSCIMErr(http.StatusNotFound, errors.Wrapf(err, "invalid input resource id, %v", resourceID))
 	}
 	// patch user with ops
 	for _, op := range patchOps {
@@ -171,10 +171,10 @@ func PatchResourceHelper[T Resource](
 	return updateResourceToDB(r.Context(), scimID, resourceID, resource)
 }
 
-func CreateResourceHelper[T Resource](
+func CreateResourceHelper[T Resource, SCIMID any](
 	r *http.Request,
-	scimID string,
-	createResourceToDB func(_ context.Context, scimID string, _ T) (T, error),
+	scimID SCIMID,
+	createResourceToDB func(_ context.Context, scimID SCIMID, _ T) (T, error),
 ) (nvelope.Response, error) {
 	b, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -192,11 +192,11 @@ func CreateResourceHelper[T Resource](
 	return resource, err
 }
 
-func UpdateResourceHelper[T Resource](
+func UpdateResourceHelper[T Resource, SCIMID any, ResourceID any](
 	r *http.Request,
-	scimID string,
-	resourceID string,
-	updateResourceToDB func(_ context.Context, scimID string, resourceID string, _ T) (T, error),
+	scimID SCIMID,
+	resourceID ResourceID,
+	updateResourceToDB func(_ context.Context, scimID SCIMID, resourceID ResourceID, _ T) (T, error),
 ) (nvelope.Response, error) {
 	b, err := io.ReadAll(r.Body)
 	if err != nil {
